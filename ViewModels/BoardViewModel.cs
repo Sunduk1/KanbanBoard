@@ -37,7 +37,7 @@ public sealed class BoardViewModel : INotifyPropertyChanged
 
     public ObservableCollection<BoardColumn> Columns { get; } = new();
 
-    private string _statusMessage = "Задачи распределены по колонкам в соответствии со статусом.";
+    private string _statusMessage = "Перетащите карточку в другую колонку — статус изменится, проценты участников сохранятся.";
     public string StatusMessage
     {
         get => _statusMessage;
@@ -58,6 +58,14 @@ public sealed class BoardViewModel : INotifyPropertyChanged
         SeedDemoData();
     }
 
+    /// <summary>Добавляет заранее созданную задачу (например, из диалога «Новая задача») в начало колонки.</summary>
+    public void AddTask(BoardColumn column, TaskItem task)
+    {
+        task.Status = column.Status;
+        column.Tasks.Insert(0, task);
+        StatusMessage = $"Задача «{task.Title}» добавлена в колонку «{column.Title}».";
+    }
+
     public BoardColumn ColumnOf(TaskStatus status) => Columns.First(c => c.Status == status);
 
     public void AddTask(BoardColumn column)
@@ -69,6 +77,12 @@ public sealed class BoardViewModel : INotifyPropertyChanged
         };
         column.Tasks.Insert(0, task);
         StatusMessage = $"Задача «{task.Title}» добавлена в колонку «{column.Title}».";
+    }
+
+    /// <summary>Сообщает в строке состояния о сохранении изменений задачи (без смены колонки).</summary>
+    public void NotifyTaskUpdated(TaskItem task)
+    {
+        StatusMessage = $"Задача «{task.Title}» сохранена.";
     }
 
     public void DeleteTask(TaskItem? task)
@@ -94,9 +108,22 @@ public sealed class BoardViewModel : INotifyPropertyChanged
             return false;
         }
 
-        if (ReferenceEquals(sourceColumn, targetColumn) && insertIndex >= 0 &&
-            sourceColumn.Tasks.IndexOf(task) == insertIndex)
-            return false;
+        var sourceIndex = sourceColumn.Tasks.IndexOf(task);
+        var sameColumn = ReferenceEquals(sourceColumn, targetColumn);
+
+        if (sameColumn)
+        {
+            // Индекс вставки посчитан до извлечения карточки: если она перемещается вниз,
+            // после удаления все следующие элементы сдвигаются на одну позицию вверх.
+            if (insertIndex > sourceIndex)
+                insertIndex--;
+            else if (insertIndex < 0)
+                insertIndex = targetColumn.Tasks.Count - 1; // -1 означает «в конец»
+
+            // Карточка остаётся на том же месте — ничего не меняем.
+            if (insertIndex == sourceIndex)
+                return false;
+        }
 
         var oldStatus = sourceColumn.Status;
         var oldColumnTitle = sourceColumn.Title;

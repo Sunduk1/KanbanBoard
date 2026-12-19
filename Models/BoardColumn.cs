@@ -23,4 +23,12 @@ public sealed class BoardColumn : ObservableObject
 
     public int Count => Tasks.Count;
     public bool IsEmpty => Tasks.Count == 0;
+
+    private bool _isDropTarget;
+    /// <summary>Колонка — текущая цель перетаскивания (для подсветки рамки).</summary>
+    public bool IsDropTarget
+    {
+        get => _isDropTarget;
+        set => SetProperty(ref _isDropTarget, value);
+    }
 }

@@ -16,14 +16,17 @@
         <conv:PercentToStarConverter x:Key="PercentToStar"/>
         <conv:PercentToStarConverter x:Key="PercentToRemainderStar" Invert="True"/>
 
+        <!-- Стиль колонки -->
         <Style x:Key="ColumnStyle" TargetType="ItemsControl">
             <Setter Property="Background" Value="{StaticResource ColumnBackground}"/>
+            <Setter Property="AllowDrop" Value="True"/>
             <Setter Property="Padding" Value="10"/>
             <Setter Property="Template">
                 <Setter.Value>
                     <ControlTemplate TargetType="ItemsControl">
-                        <Border Background="{TemplateBinding Background}"
-                                CornerRadius="10" Padding="{TemplateBinding Padding}">
+                        <Border x:Name="ColumnBorder" Background="{TemplateBinding Background}"
+                                CornerRadius="10" Padding="{TemplateBinding Padding}"
+                                BorderBrush="Transparent" BorderThickness="2">
                             <Grid>
                                 <Grid.RowDefinitions>
                                     <RowDefinition Height="Auto"/>
@@ -47,14 +50,19 @@
                                         <TextBlock Text="{Binding Count}" FontSize="12" FontWeight="SemiBold"
                                                    Foreground="{StaticResource TextPrimary}"/>
                                     </Border>
-                                    
+                                    <Button Grid.Column="3" Content="＋" ToolTip="Добавить задачу в эту колонку"
+                                            Command="{Binding DataContext.AddTaskCommand, RelativeSource={RelativeSource AncestorType=Window}}"
+                                            CommandParameter="{Binding}"
+                                            Width="26" Height="26" FontSize="14" Padding="0"
+                                            Style="{StaticResource SecondaryButton}"
+                                            Background="White"/>
                                 </Grid>
 
                                 <!-- Пустая колонка -->
                                 <Border Grid.Row="1" Visibility="{Binding IsEmpty, Converter={StaticResource BoolToVis}}"
                                         BorderBrush="#B8C1D3" BorderThickness="1.5" CornerRadius="8" Margin="0,2"
                                         MinHeight="90" IsHitTestVisible="False">
-                                    <TextBlock Text="Задач пока нет" Foreground="#8D97AB" FontSize="12"
+                                    <TextBlock Text="Перетащите задачу сюда" Foreground="#8D97AB" FontSize="12"
                                                HorizontalAlignment="Center" VerticalAlignment="Center"/>
                                 </Border>
 
@@ -64,92 +72,116 @@
                                     <ItemsControl ItemsSource="{Binding Tasks}" Focusable="False">
                                         <ItemsControl.ItemTemplate>
                                             <DataTemplate DataType="{x:Type models:TaskItem}">
-                                                <Border x:Name="Card" Background="{StaticResource CardBackground}"
-                                                        CornerRadius="8" Margin="0,0,0,8" Padding="12,10"
-                                                        BorderBrush="#E1E6F0" BorderThickness="1">
-                                                    <Border.Effect>
-                                                        <DropShadowEffect BlurRadius="8" ShadowDepth="1" Opacity="0.08" Color="#1E2433"/>
-                                                    </Border.Effect>
-                                                    <StackPanel>
-                                                        <!-- Заголовок и приоритет -->
-                                                        <Grid>
-                                                            <Grid.ColumnDefinitions>
-                                                                <ColumnDefinition Width="*"/>
-                                                                <ColumnDefinition Width="Auto"/>
-                                                            </Grid.ColumnDefinitions>
-                                                            <TextBlock Grid.Column="0" Text="{Binding Title}"
-                                                                       FontSize="14" FontWeight="SemiBold"
-                                                                       Foreground="{StaticResource TextPrimary}"
-                                                                       TextWrapping="Wrap"/>
-                                                            <Border Grid.Column="1" Background="{Binding PriorityColor, Converter={StaticResource StringToBrush}}"
-                                                                    CornerRadius="4" Padding="6,1" Margin="8,1,0,0" VerticalAlignment="Top">
-                                                                <TextBlock Text="{Binding PriorityText}" FontSize="10" FontWeight="SemiBold" Foreground="White"/>
-                                                            </Border>
-                                                        </Grid>
+                                                <StackPanel>
+                                                    <!-- Индикатор места вставки -->
+                                                    <Border x:Name="DropIndicator" Height="3" CornerRadius="1.5"
+                                                            Margin="2,0,2,6" Background="{StaticResource AccentBrush}"
+                                                            Visibility="Collapsed" IsHitTestVisible="False"/>
+                                                    <Border x:Name="Card" Background="{StaticResource CardBackground}"
+                                                            CornerRadius="8" Margin="0,0,0,8" Padding="12,10"
+                                                            BorderBrush="#E1E6F0" BorderThickness="1"
+                                                            Cursor="SizeAll"
+                                                            PreviewMouseLeftButtonDown="Card_PreviewMouseLeftButtonDown"
+                                                            PreviewMouseMove="Card_PreviewMouseMove"
+                                                            PreviewMouseLeftButtonUp="Card_PreviewMouseLeftButtonUp"
+                                                            MouseRightButtonUp="Card_MouseRightButtonUp">
+                                                        <Border.Effect>
+                                                            <DropShadowEffect BlurRadius="8" ShadowDepth="1" Opacity="0.08" Color="#1E2433"/>
+                                                        </Border.Effect>
+                                                        <StackPanel>
+                                                            <!-- Заголовок и приоритет -->
+                                                            <Grid>
+                                                                <Grid.ColumnDefinitions>
+                                                                    <ColumnDefinition Width="*"/>
+                                                                    <ColumnDefinition Width="Auto"/>
+                                                                </Grid.ColumnDefinitions>
+                                                                <TextBlock Grid.Column="0" Text="{Binding Title}"
+                                                                           FontSize="14" FontWeight="SemiBold"
+                                                                           Foreground="{StaticResource TextPrimary}"
+                                                                           TextWrapping="Wrap"/>
+                                                                <Border Grid.Column="1" Background="{Binding PriorityColor, Converter={StaticResource StringToBrush}}"
+                                                                        CornerRadius="4" Padding="6,1" Margin="8,1,0,0" VerticalAlignment="Top">
+                                                                    <TextBlock Text="{Binding PriorityText}" FontSize="10" FontWeight="SemiBold" Foreground="White"/>
+                                                                </Border>
+                                                            </Grid>
 
-                                                        <!-- Описание -->
-                                                        <TextBlock Text="{Binding Description}" Margin="0,5,0,0"
-                                                                   FontSize="12" Foreground="{StaticResource TextSecondary}"
-                                                                   TextWrapping="Wrap" MaxHeight="48" TextTrimming="CharacterEllipsis"
-                                                                   Visibility="{Binding HasDescription, Converter={StaticResource BoolToVis}}"/>
+                                                            <!-- Описание -->
+                                                            <TextBlock Text="{Binding Description}" Margin="0,5,0,0"
+                                                                       FontSize="12" Foreground="{StaticResource TextSecondary}"
+                                                                       TextWrapping="Wrap" MaxHeight="48" TextTrimming="CharacterEllipsis"
+                                                                       Visibility="{Binding HasDescription, Converter={StaticResource BoolToVis}}"/>
 
-                                                        <!-- Статус и дата -->
-                                                        <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
-                                                            <Border Background="{Binding StatusColor, Converter={StaticResource StringToBrush}}"
-                                                                    CornerRadius="4" Padding="6,1">
-                                                                <TextBlock Text="{Binding StatusTitle}" FontSize="10" FontWeight="SemiBold" Foreground="White"/>
-                                                            </Border>
-                                                            <TextBlock Text="{Binding CreatedText}" FontSize="11" Foreground="#9AA3B5"
-                                                                       VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                            <!-- Статус и дата -->
+                                                            <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                                                                <Border Background="{Binding StatusColor, Converter={StaticResource StringToBrush}}"
+                                                                        CornerRadius="4" Padding="6,1">
+                                                                    <TextBlock Text="{Binding StatusTitle}" FontSize="10" FontWeight="SemiBold" Foreground="White"/>
+                                                                </Border>
+                                                                <TextBlock Text="{Binding CreatedText}" FontSize="11" Foreground="#9AA3B5"
+                                                                           VerticalAlignment="Center" Margin="8,0,0,0"/>
+                                                            </StackPanel>
+
+                                                            <!-- Участники и проценты -->
+                                                            <ItemsControl ItemsSource="{Binding Participants}" Margin="0,8,0,0"
+                                                                          Visibility="{Binding HasParticipants, Converter={StaticResource BoolToVis}}"
+                                                                          Focusable="False">
+                                                                <ItemsControl.ItemTemplate>
+                                                                    <DataTemplate DataType="{x:Type models:Participant}">
+                                                                        <Grid Margin="0,2">
+                                                                            <Grid.ColumnDefinitions>
+                                                                                <ColumnDefinition Width="Auto"/>
+                                                                                <ColumnDefinition Width="*"/>
+                                                                                <ColumnDefinition Width="Auto"/>
+                                                                            </Grid.ColumnDefinitions>
+                                                                            <Border Grid.Column="0" Width="20" Height="20" CornerRadius="10"
+                                                                                    Background="#E3E9FB">
+                                                                                <TextBlock Text="{Binding Initials}" FontSize="9" FontWeight="SemiBold"
+                                                                                           Foreground="{StaticResource AccentBrush}"
+                                                                                           HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                                                            </Border>
+                                                                            <StackPanel Grid.Column="1" Margin="6,0,6,0" VerticalAlignment="Center">
+                                                                                <TextBlock Text="{Binding Name}" FontSize="11"
+                                                                                           Foreground="{StaticResource TextPrimary}"
+                                                                                           TextTrimming="CharacterEllipsis"/>
+                                                                                <Grid Height="4" Margin="0,3,0,0">
+                                                                                    <Grid.ColumnDefinitions>
+                                                                                        <ColumnDefinition Width="{Binding Percent, Converter={StaticResource PercentToStar}}"/>
+                                                                                        <ColumnDefinition Width="{Binding Percent, Converter={StaticResource PercentToRemainderStar}}"/>
+                                                                                    </Grid.ColumnDefinitions>
+                                                                                    <Border Grid.Column="0" CornerRadius="2" Background="#E7EBF3"/>
+                                                                                    <Border Grid.Column="0" CornerRadius="2"
+                                                                                            Background="{Binding LoadColor, Converter={StaticResource StringToBrush}}"/>
+                                                                                </Grid>
+                                                                            </StackPanel>
+                                                                            <TextBlock Grid.Column="2" Text="{Binding PercentText}" FontSize="11" FontWeight="SemiBold"
+                                                                                       Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" MinWidth="34"
+                                                                                       TextAlignment="Right"/>
+                                                                        </Grid>
+                                                                    </DataTemplate>
+                                                                </ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
                                                         </StackPanel>
-
-                                                        <!-- Участники и проценты -->
-                                                        <ItemsControl ItemsSource="{Binding Participants}" Margin="0,8,0,0"
-                                                                      Visibility="{Binding HasParticipants, Converter={StaticResource BoolToVis}}"
-                                                                      Focusable="False">
-                                                            <ItemsControl.ItemTemplate>
-                                                                <DataTemplate DataType="{x:Type models:Participant}">
-                                                                    <Grid Margin="0,2">
-                                                                        <Grid.ColumnDefinitions>
-                                                                            <ColumnDefinition Width="Auto"/>
-                                                                            <ColumnDefinition Width="*"/>
-                                                                            <ColumnDefinition Width="Auto"/>
-                                                                        </Grid.ColumnDefinitions>
-                                                                        <Border Grid.Column="0" Width="20" Height="20" CornerRadius="10"
-                                                                                Background="#E3E9FB">
-                                                                            <TextBlock Text="{Binding Initials}" FontSize="9" FontWeight="SemiBold"
-                                                                                       Foreground="{StaticResource AccentBrush}"
-                                                                                       HorizontalAlignment="Center" VerticalAlignment="Center"/>
-                                                                        </Border>
-                                                                        <StackPanel Grid.Column="1" Margin="6,0,6,0" VerticalAlignment="Center">
-                                                                            <TextBlock Text="{Binding Name}" FontSize="11"
-                                                                                       Foreground="{StaticResource TextPrimary}"
-                                                                                       TextTrimming="CharacterEllipsis"/>
-                                                                            <Grid Height="4" Margin="0,3,0,0">
-                                                                                <Grid.ColumnDefinitions>
-                                                                                    <ColumnDefinition Width="{Binding Percent, Converter={StaticResource PercentToStar}}"/>
-                                                                                    <ColumnDefinition Width="{Binding Percent, Converter={StaticResource PercentToRemainderStar}}"/>
-                                                                                </Grid.ColumnDefinitions>
-                                                                                <Border Grid.Column="0" CornerRadius="2" Background="#E7EBF3"/>
-                                                                                <Border Grid.Column="0" CornerRadius="2"
-                                                                                        Background="{Binding LoadColor, Converter={StaticResource StringToBrush}}"/>
-                                                                            </Grid>
-                                                                        </StackPanel>
-                                                                        <TextBlock Grid.Column="2" Text="{Binding PercentText}" FontSize="11" FontWeight="SemiBold"
-                                                                                   Foreground="{StaticResource TextPrimary}" VerticalAlignment="Center" MinWidth="34"
-                                                                                   TextAlignment="Right"/>
-                                                                    </Grid>
-                                                                </DataTemplate>
-                                                            </ItemsControl.ItemTemplate>
-                                                        </ItemsControl>
-                                                    </StackPanel>
-                                                </Border>
+                                                    </Border>
+                                                </StackPanel>
+                                                <DataTemplate.Triggers>
+                                                    <DataTrigger Binding="{Binding IsDragging}" Value="True">
+                                                        <Setter TargetName="Card" Property="Opacity" Value="0.4"/>
+                                                    </DataTrigger>
+                                                    <DataTrigger Binding="{Binding IsInsertBefore}" Value="True">
+                                                        <Setter TargetName="DropIndicator" Property="Visibility" Value="Visible"/>
+                                                    </DataTrigger>
+                                                </DataTemplate.Triggers>
                                             </DataTemplate>
                                         </ItemsControl.ItemTemplate>
                                     </ItemsControl>
                                 </ScrollViewer>
                             </Grid>
                         </Border>
+                        <ControlTemplate.Triggers>
+                            <DataTrigger Binding="{Binding IsDropTarget}" Value="True">
+                                <Setter TargetName="ColumnBorder" Property="BorderBrush" Value="{StaticResource AccentBrush}"/>
+                            </DataTrigger>
+                        </ControlTemplate.Triggers>
                     </ControlTemplate>
                 </Setter.Value>
             </Setter>
@@ -171,12 +203,12 @@
             </Grid.ColumnDefinitions>
             <StackPanel Grid.Column="0">
                 <TextBlock Text="Kanban-доска" FontSize="26" FontWeight="Bold" Foreground="{StaticResource TextPrimary}"/>
-                <TextBlock Text="Задачи распределены по колонкам в соответствии со статусом"
+                <TextBlock Text="Перетаскивайте карточки мышкой · двойной клик — редактировать · ПКМ — меню"
                            FontSize="13" Foreground="{StaticResource TextSecondary}" Margin="0,2,0,0"/>
             </StackPanel>
             <Button Grid.Column="1" Content="＋ Новая задача" VerticalAlignment="Center"
                     Style="{StaticResource PrimaryButton}"
-                    Command="{Binding AddTaskCommand}"/>
+                    Click="NewTask_Click"/>
         </Grid>
 
         <!-- Колонки -->
@@ -189,7 +221,14 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate DataType="{x:Type models:BoardColumn}">
                     <Grid Margin="8,4">
-                        <ItemsControl Style="{StaticResource ColumnStyle}" ItemsSource="{Binding Tasks}">
+                        <ItemsControl Style="{StaticResource ColumnStyle}"
+                                      ItemsSource="{Binding Tasks}"
+                                      Tag="{Binding}"
+                                      AllowDrop="True"
+                                      DragEnter="Column_DragOver"
+                                      DragOver="Column_DragOver"
+                                      DragLeave="Column_DragLeave"
+                                      Drop="Column_Drop">
                             <ItemsControl.ItemsPanel>
                                 <ItemsPanelTemplate>
                                     <StackPanel Orientation="Vertical"/>

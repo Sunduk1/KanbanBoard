@@ -99,6 +99,14 @@ public sealed class TaskItem : ObservableObject
         set => SetProperty(ref _isDragging, value);
     }
 
+    private bool _isInsertBefore;
+    /// <summary>Показывает индикатор вставки над этой карточкой (цель перетаскивания).</summary>
+    public bool IsInsertBefore
+    {
+        get => _isInsertBefore;
+        set => SetProperty(ref _isInsertBefore, value);
+    }
+
     public TaskItem()
     {
         Participants.CollectionChanged += (_, _) => OnPropertyChanged(nameof(HasParticipants));
